@@ -1,0 +1,733 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1C Work MICE — помощник нетто / брутто / НДС</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #20242a;
+      --muted: #667085;
+      --line: #d0d5dd;
+      --soft: #eef2f6;
+      --danger-bg: #fff1f3;
+      --danger: #b42318;
+      --ok-bg: #ecfdf3;
+      --ok: #027a48;
+      --warn-bg: #fffaeb;
+      --warn: #b54708;
+      --accent: #244f8f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      line-height: 1.2;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    .page {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .intro {
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(16, 24, 40, 0.05);
+    }
+
+    .section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 12px 0 6px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 15px;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      margin-top: 12px;
+    }
+
+    button.secondary {
+      background: #475467;
+    }
+
+    button.light {
+      background: #e4e7ec;
+      color: var(--text);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fcfcfd;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .metric .value {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .metric.ok {
+      background: var(--ok-bg);
+      border-color: #abefc6;
+    }
+
+    .metric.warn {
+      background: var(--warn-bg);
+      border-color: #fedf89;
+    }
+
+    .metric.danger {
+      background: var(--danger-bg);
+      border-color: #fecdca;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px;
+      text-align: right;
+      vertical-align: top;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    th {
+      background: var(--soft);
+      font-size: 13px;
+    }
+
+    .note {
+      padding: 12px;
+      border-radius: 12px;
+      margin: 12px 0;
+      border: 1px solid var(--line);
+      background: #f9fafb;
+    }
+
+    .note.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: #abefc6;
+    }
+
+    .note.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: #fedf89;
+    }
+
+    .note.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fecdca;
+    }
+
+    .small {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .copy-box {
+      white-space: pre-wrap;
+      font-family: Consolas, monospace;
+      background: #101828;
+      color: #f9fafb;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 8px;
+      overflow-x: auto;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 14px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+
+      th, td {
+        font-size: 13px;
+        padding: 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>1C Work MICE — помощник нетто / брутто / НДС</h1>
+  <p class="intro">
+    Калькулятор для сверки строк услуг в 1С Work / MICE Tour: нетто поставщика, брутто клиенту,
+    НДС поставщика, НДС реализации, разница ставок и копеечные округления. Интерфейс, конечно,
+    всё равно останется 1С, но хотя бы цифры перестанут шипеть из темноты.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Исходные данные</h2>
+
+      <label for="serviceType">Тип услуги</label>
+      <select id="serviceType">
+        <option value="transfer">Трансфер</option>
+        <option value="hotel">Отель</option>
+        <option value="meal">Питание / обед</option>
+        <option value="other">Другая услуга</option>
+      </select>
+
+      <label for="supplierPrice">Цена поставщика за единицу, с НДС поставщика</label>
+      <input id="supplierPrice" type="number" step="0.01" value="3500">
+      <div class="hint">Например: поставщик пишет 3 500 ₽, в том числе НДС 5%.</div>
+
+      <label for="quantity">Количество</label>
+      <input id="quantity" type="number" step="1" value="3">
+      <div class="hint">Для общей машины на 3 маршрута ставим 3. Не умножаем на пассажиров, если цена за машину.</div>
+
+      <label for="people">Количество человек</label>
+      <input id="people" type="number" step="1" value="3">
+      <div class="hint">Это справочно для 1С. На сумму влияет только если поставщик считает цену за человека.</div>
+
+      <label for="supplierVat">НДС поставщика</label>
+      <select id="supplierVat">
+        <option value="0">Без НДС / 0%</option>
+        <option value="5" selected>5%</option>
+        <option value="7">7%</option>
+        <option value="10">10%</option>
+        <option value="20">20%</option>
+        <option value="22">22%</option>
+      </select>
+
+      <label for="ourVat">НДС реализации Аэроклуба</label>
+      <select id="ourVat">
+        <option value="0">Без НДС / 0%</option>
+        <option value="5">5%</option>
+        <option value="10">10%</option>
+        <option value="20">20%</option>
+        <option value="22" selected>22%</option>
+      </select>
+
+      <label for="calcMode">Режим расчёта брутто</label>
+      <select id="calcMode">
+        <option value="replaceVat" selected>Прозрачно: убрать НДС поставщика и начислить наш НДС</option>
+        <option value="sameAsNetto">Брутто база = цена поставщика с НДС</option>
+        <option value="markupFromBase">Добавить наценку к базе без НДС</option>
+        <option value="markupFromSupplierGross">Добавить наценку к цене поставщика с НДС</option>
+        <option value="manualGrossBase">Ввести брутто-базу вручную</option>
+      </select>
+      <div class="hint">
+        Для твоей ситуации обычно подходит первый режим: 3 500 с НДС 5% превращается в базу 3 333,33,
+        затем сверху начисляется НДС реализации 22%.
+      </div>
+
+      <div id="markupBlock">
+        <label for="markup">Наценка / комиссия Аэроклуба, %</label>
+        <input id="markup" type="number" step="0.01" value="0">
+        <div class="hint">Оставь 0, если Аэроклуб работает прозрачно и добавляет только разницу НДС.</div>
+      </div>
+
+      <div id="manualBlock" style="display:none;">
+        <label for="manualGrossBase">Брутто-база за единицу без НДС реализации</label>
+        <input id="manualGrossBase" type="number" step="0.01" value="3333.33">
+      </div>
+
+      <label for="roundingMode">Как считать для 1С</label>
+      <select id="roundingMode">
+        <option value="perUnit" selected>Цена за единицу × количество</option>
+        <option value="total">Общей суммой</option>
+      </select>
+      <div class="hint">
+        Если 3 333,33 × 3 даёт 12 199,99 вместо 12 200,00, используй режим “общей суммой”
+        или разбивку строк.
+      </div>
+
+      <label for="comment">Комментарий / маршрут</label>
+      <textarea id="comment">10.06 Центр СПб — ЛПУ — Центр СПб; 11.06 Центр СПб — ЛПУ. Машина общая на 3 пассажиров.</textarea>
+
+      <div class="button-row">
+        <button onclick="calculate()">Рассчитать</button>
+        <button class="secondary" onclick="setTransferExample()">Пример: трансфер 3 500 × 3</button>
+        <button class="light" onclick="clearForm()">Очистить</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Что вносить в 1С</h2>
+      <div id="mainAdvice" class="note warn">Нажми «Рассчитать». Да, ещё одна кнопка, потому что 1С решила, что страдание должно быть интерактивным.</div>
+
+      <div class="result-grid" id="metrics"></div>
+
+      <h3>Нетто: закупка у поставщика</h3>
+      <table id="nettoTable"></table>
+
+      <h3>Брутто: реализация клиенту</h3>
+      <table id="bruttoTable"></table>
+
+      <h3>Проверка округления</h3>
+      <div id="roundingAdvice"></div>
+
+      <h3>Разбивка строк для копеек</h3>
+      <table id="splitTable"></table>
+
+      <h3>Текст для комментария в 1С</h3>
+      <div id="commentBox" class="copy-box"></div>
+
+      <div class="section">
+        <h3>Короткая логика</h3>
+        <p><span class="pill">Нетто</span> это поставщик. Сколько услуга стоит для Аэроклуба.</p>
+        <p><span class="pill">Брутто</span> это клиент. Сколько Аэроклуб выставляет клиенту.</p>
+        <p><span class="pill">НДС поставщика</span> сидит в нетто, если цена дана «с НДС».</p>
+        <p><span class="pill">НДС реализации</span> начисляется в брутто по ставке Аэроклуба.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Памятка по сценариям</h2>
+    <table>
+      <tr>
+        <th>Сценарий</th>
+        <th>Нетто</th>
+        <th>Брутто-база</th>
+        <th>Когда использовать</th>
+      </tr>
+      <tr>
+        <td>Прозрачно, только НДС</td>
+        <td>Цена поставщика с НДС</td>
+        <td>База поставщика без НДС</td>
+        <td>Поставщик 5%, Аэроклуб 22%</td>
+      </tr>
+      <tr>
+        <td>Брутто = цена поставщика</td>
+        <td>Цена поставщика с НДС</td>
+        <td>Та же сумма</td>
+        <td>Если по внутренним правилам базой продажи считают всю цену поставщика</td>
+      </tr>
+      <tr>
+        <td>Наценка от базы</td>
+        <td>Цена поставщика с НДС</td>
+        <td>База без НДС + %</td>
+        <td>Если комиссия Аэроклуба добавляется сверху</td>
+      </tr>
+      <tr>
+        <td>Ручная база</td>
+        <td>Цена поставщика с НДС</td>
+        <td>Вводится вручную</td>
+        <td>Если сумму уже согласовали отдельно</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<script>
+/*
+  Главная идея:
+  1. Нетто = закупка у поставщика.
+  2. Если поставщик дал цену "с НДС", база без НДС = цена / (1 + ставка НДС / 100).
+  3. Брутто = реализация клиенту.
+  4. Если работаем прозрачно, брутто-база = база поставщика без НДС.
+  5. Дальше на брутто-базу начисляется НДС реализации Аэроклуба.
+*/
+
+function num(id) {
+  return Number(String(document.getElementById(id).value).replace(',', '.')) || 0;
+}
+
+function fmt(value) {
+  return Number(value).toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function money(value) {
+  return fmt(value) + ' ₽';
+}
+
+function round2(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function table(headers, rows) {
+  let html = '<tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>';
+  rows.forEach(row => {
+    html += '<tr>' + row.map(cell => '<td>' + cell + '</td>').join('') + '</tr>';
+  });
+  return html;
+}
+
+function calculate() {
+  const supplierPrice = num('supplierPrice');
+  const quantity = Math.max(1, Math.floor(num('quantity')));
+  const people = Math.max(0, Math.floor(num('people')));
+  const supplierVat = num('supplierVat');
+  const ourVat = num('ourVat');
+  const markup = num('markup');
+  const manualGrossBase = num('manualGrossBase');
+  const calcMode = document.getElementById('calcMode').value;
+  const roundingMode = document.getElementById('roundingMode').value;
+  const serviceType = document.getElementById('serviceType').value;
+  const comment = document.getElementById('comment').value.trim();
+
+  if (supplierPrice <= 0) {
+    alert('Цена поставщика должна быть больше нуля.');
+    return;
+  }
+
+  const supplierBaseUnit = supplierVat === 0 ? supplierPrice : supplierPrice / (1 + supplierVat / 100);
+  const supplierVatUnit = supplierPrice - supplierBaseUnit;
+
+  let grossBaseUnit = supplierBaseUnit;
+  let modeTitle = 'Прозрачно: база без НДС поставщика + НДС реализации';
+
+  if (calcMode === 'sameAsNetto') {
+    grossBaseUnit = supplierPrice;
+    modeTitle = 'Брутто-база равна цене поставщика с НДС';
+  }
+
+  if (calcMode === 'markupFromBase') {
+    grossBaseUnit = supplierBaseUnit * (1 + markup / 100);
+    modeTitle = 'Наценка к базе поставщика без НДС';
+  }
+
+  if (calcMode === 'markupFromSupplierGross') {
+    grossBaseUnit = supplierPrice * (1 + markup / 100);
+    modeTitle = 'Наценка к цене поставщика с НДС';
+  }
+
+  if (calcMode === 'manualGrossBase') {
+    grossBaseUnit = manualGrossBase;
+    modeTitle = 'Ручная брутто-база';
+  }
+
+  const ourVatUnit = grossBaseUnit * ourVat / 100;
+  const grossTotalUnit = grossBaseUnit + ourVatUnit;
+
+  const supplierBaseTotalExact = supplierBaseUnit * quantity;
+  const supplierVatTotalExact = supplierVatUnit * quantity;
+  const supplierGrossTotal = supplierPrice * quantity;
+
+  const grossBaseTotalExact = grossBaseUnit * quantity;
+  const ourVatTotalExact = ourVatUnit * quantity;
+  const grossTotalExact = grossTotalUnit * quantity;
+
+  const grossBaseUnitRounded = round2(grossBaseUnit);
+  const perUnitBaseTotal = round2(grossBaseUnitRounded * quantity);
+  const perUnitVatTotal = round2(perUnitBaseTotal * ourVat / 100);
+  const perUnitGrossTotal = round2(perUnitBaseTotal + perUnitVatTotal);
+
+  const totalBaseRounded = round2(grossBaseTotalExact);
+  const totalVatRounded = round2(totalBaseRounded * ourVat / 100);
+  const totalGrossRounded = round2(totalBaseRounded + totalVatRounded);
+
+  const delta = round2(totalGrossRounded - perUnitGrossTotal);
+
+  const unitInputFor1C = roundingMode === 'perUnit' ? grossBaseUnitRounded : totalBaseRounded;
+  const qtyFor1C = roundingMode === 'perUnit' ? quantity : 1;
+  const grossBaseFor1C = roundingMode === 'perUnit' ? perUnitBaseTotal : totalBaseRounded;
+  const vatFor1C = roundingMode === 'perUnit' ? perUnitVatTotal : totalVatRounded;
+  const grossFor1C = roundingMode === 'perUnit' ? perUnitGrossTotal : totalGrossRounded;
+
+  const serviceLabels = {
+    transfer: 'трансфер',
+    hotel: 'отель',
+    meal: 'питание',
+    other: 'услуга'
+  };
+
+  document.getElementById('mainAdvice').className = 'note ok';
+  document.getElementById('mainAdvice').innerHTML =
+    '<strong>Ключевой вывод:</strong> в 1С нетто — это поставщик, брутто — это клиент. ' +
+    'Для выбранного режима в брутто нужно ставить базу без НДС реализации, а ставку НДС реализации — ' +
+    fmt(ourVat) + '%.';
+
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric">
+      <div class="label">В нетто за единицу</div>
+      <div class="value">${money(supplierPrice)}</div>
+    </div>
+    <div class="metric warn">
+      <div class="label">В брутто поле «цена без НДС»</div>
+      <div class="value">${money(unitInputFor1C)}</div>
+    </div>
+    <div class="metric ok">
+      <div class="label">Итог клиенту с НДС</div>
+      <div class="value">${money(grossFor1C)}</div>
+    </div>
+  `;
+
+  document.getElementById('nettoTable').innerHTML = table(
+    ['Поле 1С', 'За единицу', 'Итого'],
+    [
+      ['Цена нетто', money(supplierPrice), money(supplierGrossTotal)],
+      ['Ставка НДС поставщика', fmt(supplierVat) + '%', fmt(supplierVat) + '%'],
+      ['База поставщика без НДС', money(supplierBaseUnit), money(supplierBaseTotalExact)],
+      ['НДС поставщика', money(supplierVatUnit), money(supplierVatTotalExact)],
+      ['Количество', String(quantity), String(quantity)],
+      ['Количество человек', String(people), String(people)]
+    ]
+  );
+
+  document.getElementById('bruttoTable').innerHTML = table(
+    ['Поле 1С', 'Что ставить', 'Что получится'],
+    [
+      ['Режим', modeTitle, ''],
+      ['Количество в брутто', String(qtyFor1C), ''],
+      ['Цена / сумма без НДС', money(unitInputFor1C), money(grossBaseFor1C)],
+      ['Ставка НДС реализации', fmt(ourVat) + '%', fmt(ourVat) + '%'],
+      ['Сумма НДС реализации', '', money(vatFor1C)],
+      ['Итог брутто с НДС', '', money(grossFor1C)]
+    ]
+  );
+
+  let roundingHtml = '';
+  if (Math.abs(delta) >= 0.01) {
+    roundingHtml = `
+      <div class="note warn">
+        При расчёте «цена за единицу × количество» появляется разница: ${money(delta)}.
+        Это из-за округления копеек. Для точного итога лучше внести общей суммой:
+        ${money(totalBaseRounded)} без НДС, ставка НДС ${fmt(ourVat)}%, итог ${money(totalGrossRounded)}.
+      </div>
+    `;
+  } else {
+    roundingHtml = `
+      <div class="note ok">
+        Копеечное округление не даёт существенной разницы. Расчёт можно заводить выбранным способом.
+      </div>
+    `;
+  }
+  document.getElementById('roundingAdvice').innerHTML = roundingHtml;
+
+  document.getElementById('splitTable').innerHTML = table(
+    ['Вариант', 'Цена / сумма без НДС', 'Количество', 'Итог с НДС'],
+    buildSplitRows(quantity, totalBaseRounded, ourVat)
+  );
+
+  const commentText =
+`Услуга: ${serviceLabels[serviceType]}.
+Комментарий: ${comment || 'не указан'}.
+
+НЕТТО:
+Цена поставщика за единицу: ${money(supplierPrice)}
+Количество: ${quantity}
+Ставка НДС поставщика: ${fmt(supplierVat)}%
+Итого нетто с НДС поставщика: ${money(supplierGrossTotal)}
+База поставщика без НДС: ${money(supplierBaseTotalExact)}
+НДС поставщика: ${money(supplierVatTotalExact)}
+
+БРУТТО:
+Режим расчёта: ${modeTitle}
+Брутто-база без НДС реализации: ${money(grossBaseFor1C)}
+Ставка НДС реализации: ${fmt(ourVat)}%
+НДС реализации: ${money(vatFor1C)}
+Итого брутто с НДС реализации: ${money(grossFor1C)}
+
+Для 1С:
+В нетто поставить цену: ${money(supplierPrice)}
+В брутто поставить ${roundingMode === 'perUnit' ? 'цену за единицу без НДС' : 'общую сумму без НДС'}: ${money(unitInputFor1C)}
+Количество в брутто: ${qtyFor1C}`;
+
+  document.getElementById('commentBox').textContent = commentText;
+}
+
+function buildSplitRows(quantity, totalBase, ourVat) {
+  const rows = [];
+  if (quantity <= 1) {
+    rows.push(['Одна строка', money(totalBase), '1', money(totalBase * (1 + ourVat / 100))]);
+    return rows;
+  }
+
+  const baseCents = Math.round(totalBase * 100);
+  const basicCents = Math.floor(baseCents / quantity);
+  let remainder = baseCents - basicCents * quantity;
+
+  let sumBase = 0;
+  let sumGross = 0;
+
+  for (let i = 1; i <= quantity; i++) {
+    const cents = basicCents + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder--;
+    const base = cents / 100;
+    const gross = round2(base * (1 + ourVat / 100));
+    sumBase += base;
+    sumGross += gross;
+    rows.push(['Строка ' + i, money(base), '1', money(gross)]);
+  }
+
+  rows.push(['Итого', money(sumBase), String(quantity), money(sumGross)]);
+  return rows;
+}
+
+function setTransferExample() {
+  document.getElementById('serviceType').value = 'transfer';
+  document.getElementById('supplierPrice').value = '3500';
+  document.getElementById('quantity').value = '3';
+  document.getElementById('people').value = '3';
+  document.getElementById('supplierVat').value = '5';
+  document.getElementById('ourVat').value = '22';
+  document.getElementById('calcMode').value = 'replaceVat';
+  document.getElementById('markup').value = '0';
+  document.getElementById('roundingMode').value = 'total';
+  document.getElementById('comment').value = '10.06 Центр СПб — ЛПУ — Центр СПб; 11.06 Центр СПб — ЛПУ. Машина общая на 3 пассажиров.';
+  toggleBlocks();
+  calculate();
+}
+
+function clearForm() {
+  document.getElementById('supplierPrice').value = '';
+  document.getElementById('quantity').value = '1';
+  document.getElementById('people').value = '1';
+  document.getElementById('supplierVat').value = '5';
+  document.getElementById('ourVat').value = '22';
+  document.getElementById('markup').value = '0';
+  document.getElementById('manualGrossBase').value = '';
+  document.getElementById('comment').value = '';
+}
+
+function toggleBlocks() {
+  const mode = document.getElementById('calcMode').value;
+  document.getElementById('markupBlock').style.display =
+    (mode === 'markupFromBase' || mode === 'markupFromSupplierGross') ? 'block' : 'none';
+  document.getElementById('manualBlock').style.display =
+    mode === 'manualGrossBase' ? 'block' : 'none';
+}
+
+document.getElementById('calcMode').addEventListener('change', toggleBlocks);
+toggleBlocks();
+calculate();
+</script>
+</body>
+</html>
+'''
+
+path = Path('/mnt/data/mice_work_nds_calculator.html')
+path.write_text(html, encoding='utf-8')
+path.as_posix()
